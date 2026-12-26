@@ -106,6 +106,7 @@ def spawn_lighting():
         sun.set_actor_label("Sun_CoastalDay")
         sun.set_folder_path("NovaCity/Lighting")
         lc = sun.light_component
+        lc.set_mobility(unreal.ComponentMobility.MOVABLE)
         lc.set_editor_property("intensity", 8.5)
         lc.set_editor_property("light_color", unreal.Color(255, 246, 232, 255))
         lc.set_editor_property("atmosphere_sun_light", True)
@@ -120,6 +121,7 @@ def spawn_lighting():
         sky_light.set_actor_label("SkyLight_NovaCity")
         sky_light.set_folder_path("NovaCity/Lighting")
         slc = sky_light.light_component
+        slc.set_mobility(unreal.ComponentMobility.MOVABLE)
         slc.set_editor_property("real_time_capture", True)
         slc.set_editor_property("intensity", 1.15)
 
