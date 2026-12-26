@@ -1,0 +1,55 @@
+# Unreal Engine generated folders
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+Releases/
+StagedBuilds/
+*.VC.db
+*.opensdf
+*.opendb
+*.sdf
+*.sln
+*.suo
+*.xcworkspace
+*.xcodeproj
+*.log
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.vcxproj*
+
+# Secrets, signing keys & encryption configs (NEVER commit real keys!)
+Config/DefaultCrypto.ini
+Config/Crypto.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.snk
+.env
+.env.*
+Secrets/
+
+# Packaged builds & large local archives
+*.exe
+*.pak
+*.utoc
+*.ucas
+*.sig
+*.pdb
+*.dmp
+Dist/
+Packaged/
+
+# Python test cache
+__pycache__/
+*.py[cod]
+
+# C++ test binary outputs
+Tools/tests/test_crypto_core
+Tools/tests/*.o

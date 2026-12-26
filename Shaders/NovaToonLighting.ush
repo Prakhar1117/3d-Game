@@ -1,0 +1,68 @@
+// Copyright Nova Pulse Project. All Rights Reserved.
+// Custom HLSL library for UE5 Material Editor (Custom Node #include "/Project/Shaders/NovaToonLighting.ush")
+// Inspired by crisp modern urban anime cel-shading (coastal daylight + neon night compatible).
+
+#pragma once
+
+struct FNovaToonParams
+{
+    float3 BaseColor;
+    float3 ShadowTint;     // Cool indigo-blue tint for daylight, deep plum for sunset
+    float3 RimColor;       // Crisp cyan / warm gold silhouette rim
+    float3 SpecularColor;
+    float  ShadowThreshold;
+    float  ShadowSoftness;
+    float  RimPower;
+    float  RimIntensity;
+    float  SpecStep;
+    float  HitFlashAmount; // 0..1 anime impact flash
+};
+
+float3 NovaEvaluateToonLighting(
+    float3 WorldNormal,
+    float3 ViewDir,
+    float3 LightDir,
+    float3 LightColor,
+    float  ShadowAtten,
+    FNovaToonParams P)
+{
+    const float3 N = normalize(WorldNormal);
+    const float3 V = normalize(ViewDir);
+    const float3 L = normalize(LightDir);
+
+    // Half-Lambert wrap for softer anime facial & clothing planes
+    const float HalfLambert = saturate(dot(N, L) * 0.5 + 0.5) * saturate(ShadowAtten);
+    const float Band = smoothstep(
+        P.ShadowThreshold - P.ShadowSoftness,
+        P.ShadowThreshold + P.ShadowSoftness,
+        HalfLambert);
+
+    const float3 LitAlbedo = P.BaseColor * LightColor;
+    const float3 ShadedAlbedo = P.BaseColor * P.ShadowTint;
+    float3 Result = lerp(ShadedAlbedo, LitAlbedo, Band);
+
+    // Crisp stepped anime specular highlight
+    const float3 H = normalize(L + V);
+    const float NdotH = saturate(dot(N, H));
+    const float SpecMask = step(P.SpecStep, NdotH) * Band;
+    Result += P.SpecularColor * SpecMask * 0.45;
+
+    // View-dependent Fresnel rim light (separates heroes from busy city skylines)
+    const float Fresnel = pow(saturate(1.0 - saturate(dot(N, V))), max(0.5, P.RimPower));
+    const float RimMask = smoothstep(0.45, 0.55, Fresnel) * saturate(dot(N, -L) * 0.5 + 0.75);
+    Result += P.RimColor * RimMask * P.RimIntensity;
+
+    // Anime combat hit flash override
+    Result = lerp(Result, float3(1.0, 0.98, 0.92) * 1.6, saturate(P.HitFlashAmount));
+    return Result;
+}
+
+// Kajiya-Kay inspired anisotropic hair sheen band for anime character hair cards
+float NovaAnimeHairHighlight(float3 WorldTangent, float3 ViewDir, float3 LightDir, float Shift)
+{
+    const float3 T = normalize(WorldTangent);
+    const float3 H = normalize(normalize(LightDir) + normalize(ViewDir));
+    const float TdotH = dot(T, H) + Shift;
+    const float SinTH = sqrt(saturate(1.0 - TdotH * TdotH));
+    return smoothstep(0.86, 0.93, SinTH);
+}

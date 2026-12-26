@@ -1,0 +1,21 @@
+// Copyright Nova Pulse Project. All Rights Reserved.
+// Animated urban holographic / coastal neon billboard shader helper for Nova City.
+
+#pragma once
+
+float3 NovaEvaluateBillboard(
+    float2 UV,
+    float  TimeSec,
+    float3 PrimaryColor,
+    float3 AccentColor,
+    float  ScrollSpeed,
+    float  EmissiveClampedMax)
+{
+    // Scanline pulse for clean futuristic anime street signage
+    const float Scan = 0.88 + 0.12 * sin((UV.y * 180.0) - (TimeSec * 9.0));
+    const float Sweep = smoothstep(0.42, 0.5, frac(UV.x * 0.5 + UV.y * 0.25 - TimeSec * ScrollSpeed));
+    float3 Color = lerp(PrimaryColor, AccentColor, Sweep * 0.55) * Scan;
+
+    // Clamp HDR emissive so bloom stays crisp and never blows out 16 GB / SM5 displays
+    return clamp(Color, 0.0, max(0.5, EmissiveClampedMax));
+}

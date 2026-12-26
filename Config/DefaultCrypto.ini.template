@@ -1,0 +1,17 @@
+; ============================================================
+; CRYPTO TEMPLATE - DO NOT COMMIT REAL KEYS!
+; Copy to Config/DefaultCrypto.ini (gitignored) OR run:
+;   pwsh Tools/generate_crypto_keys.ps1
+; ============================================================
+[/Script/CryptoKeys.CryptoKeysSettings]
+; Base64-encoded 256-bit (32-byte) AES key generated with CSPRNG
+EncryptionKey=REPLACE_WITH_BASE64_32_BYTE_CSPRNG_AES_KEY
+; RSA 2048-bit key pair used to sign .pak/.utoc/.ucas archives
+SigningPublicExponent=
+SigningModulus=
+SigningPrivateExponent=
+bEncryptPakIniFiles=True
+bEncryptPakIndex=True
+bEncryptUAssetFiles=True
+bEncryptAllAssetFiles=True
+bEnablePakSigning=True
