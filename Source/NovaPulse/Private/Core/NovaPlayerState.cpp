@@ -6,7 +6,7 @@
 
 ANovaPlayerState::ANovaPlayerState()
 {
-	NetUpdateFrequency = 60.0f;
+	SetNetUpdateFrequency(60.0f);
 
 	AbilitySystemComponent = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
 	AbilitySystemComponent->SetIsReplicated(true);

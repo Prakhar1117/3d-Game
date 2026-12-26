@@ -170,7 +170,7 @@ void UNovaMovementComponent::PhysGrappleSwing(float DeltaTime, int32 Iterations)
 	SafeMoveUpdatedComponent(Velocity * DeltaTime, UpdatedComponent->GetComponentQuat(), true, Hit);
 	if (Hit.IsValidBlockingHit())
 	{
-		SlideAlongSurface(Velocity * DeltaTime, 1.0f - Hit.Time, Hit.Normal, Hit);
+		SlideAlongSurface(Velocity * DeltaTime, 1.0f - Hit.Time, Hit.Normal, Hit, true);
 		FVector WallNormal;
 		if (DetectRunnableWall(WallNormal))
 		{
