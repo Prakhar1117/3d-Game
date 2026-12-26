@@ -489,9 +489,19 @@ def build_in_unreal() -> None:
     }
 
     unreal.log(f"[NovaPulse] Rebuilding expanded GTA-scale city at {LEVEL_PATH}...")
-    if not level_sub.new_level(LEVEL_PATH):
-        unreal.log_error(f"[NovaPulse] Failed to create {LEVEL_PATH}")
-        return
+    if eal.does_asset_exist(LEVEL_PATH):
+        level_sub.load_level(LEVEL_PATH)
+        for existing_actor in list(actor_sub.get_all_level_actors()):
+            if existing_actor is None:
+                continue
+            cls_name = existing_actor.get_class().get_name()
+            if cls_name in ("WorldSettings", "Brush", "DefaultPhysicsVolume", "GameplayDebuggerCategoryReplicator"):
+                continue
+            actor_sub.destroy_actor(existing_actor)
+    else:
+        if not level_sub.new_level(LEVEL_PATH):
+            unreal.log_error(f"[NovaPulse] Failed to create {LEVEL_PATH}")
+            return
 
     cube_mesh = unreal.load_asset("/Engine/BasicShapes/Cube.Cube")
     cyl_mesh = unreal.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
