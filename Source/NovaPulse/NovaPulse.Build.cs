@@ -59,5 +59,17 @@ public class NovaPulse : ModuleRules
 			PublicSystemLibraries.Add("crypt32.lib");
 			PublicSystemLibraries.Add("bcrypt.lib");
 		}
+
+		// Module-local macros (safe with Epic Games Launcher Shared build environment)
+		if (Target.Configuration == UnrealTargetConfiguration.Shipping)
+		{
+			PublicDefinitions.Add("NOVA_SHIPPING_HARDENED=1");
+			PublicDefinitions.Add("NOVA_ALLOW_DEV_MODS=0");
+		}
+		else
+		{
+			PublicDefinitions.Add("NOVA_SHIPPING_HARDENED=0");
+			PublicDefinitions.Add("NOVA_ALLOW_DEV_MODS=1");
+		}
 	}
 }

@@ -12,27 +12,12 @@ public class NovaPulseTarget : TargetRules
 		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
 		ExtraModuleNames.Add("NovaPulse");
 
-		// Windows Shipping hardening
+		// UE 5.9 Shipping builds disable console, exec functions, logging, and checks
+		// by default without modifying the Shared build environment on Launcher engines.
 		if (Configuration == UnrealTargetConfiguration.Shipping)
 		{
-			bUseLoggingInShipping = false;
-			bUseChecksInShipping = false;
-			bUseExecFunctionsInShipping = false;
-			bAllowConsoleInShipping = false;
 			bUseUnityBuild = true;
 			bUseAdaptiveUnityBuild = true;
-
-			// Enable MSVC Control Flow Guard / Spectre-safe mitigation where supported
-			if (Target.Platform == UnrealTargetPlatform.Win64)
-			{
-				GlobalDefinitions.Add("NOVA_SHIPPING_HARDENED=1");
-				GlobalDefinitions.Add("NOVA_ALLOW_DEV_MODS=0");
-			}
-		}
-		else
-		{
-			GlobalDefinitions.Add("NOVA_SHIPPING_HARDENED=0");
-			GlobalDefinitions.Add("NOVA_ALLOW_DEV_MODS=1");
 		}
 	}
 }

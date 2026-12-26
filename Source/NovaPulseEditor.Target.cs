@@ -16,8 +16,5 @@ public class NovaPulseEditorTarget : TargetRules
 		bUseUnityBuild = true;
 		bUseAdaptiveUnityBuild = true;
 		bUsePCHFiles = true;
-
-		GlobalDefinitions.Add("NOVA_SHIPPING_HARDENED=0");
-		GlobalDefinitions.Add("NOVA_ALLOW_DEV_MODS=1");
 	}
 }

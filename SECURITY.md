@@ -3,8 +3,8 @@
 No client-side software running on a user-owned PC can honestly be guaranteed 100% "unhackable" against someone with physical/kernel access to their own machine. **Nova Pulse** implements **defense-in-depth** across binary hardening, asset encryption/signing, save integrity, mod sandboxing, and future online anti-cheat readiness:
 
 ## 1. Binary & Engine Hardening (Windows Shipping `.exe`)
-- `Source/NovaPulse.Target.cs` disables console, exec functions, verbose logs, and dev checks in `Shipping` builds (`bAllowConsoleInShipping = false`, `bUseExecFunctionsInShipping = false`, `bUseLoggingInShipping = false`).
-- `NOVA_SHIPPING_HARDENED=1` and `NOVA_ALLOW_DEV_MODS=0` enforced at compile time.
+- UE 5.9 `Shipping` builds disable console, exec functions, verbose logging, and dev checks **by default** (no need to override `Shared` build environment flags in `Target.cs`).
+- `Source/NovaPulse/NovaPulse.Build.cs` defines `NOVA_SHIPPING_HARDENED=1` and `NOVA_ALLOW_DEV_MODS=0` at compile time for `Shipping`.
 - Standard UE5 Win64 MSVC builds ship with **ASLR**, **DEP/NX**, and **stack buffer security (`/GS`)**.
 
 ## 2. Encrypted & Signed Game Archives (`.pak` / IoStore)
