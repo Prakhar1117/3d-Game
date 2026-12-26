@@ -331,60 +331,107 @@ def build_in_unreal() -> None:
                                 emissive_tex=None, emissive_boost: float = 2.0):
         path = f"{MAT_DIR}/{name}"
         if eal.does_asset_exist(path):
-            return unreal.load_asset(path)
+            existing = unreal.load_asset(path)
+            # Delete incomplete asset left behind by an earlier failed run
+            if existing and mat_lib.get_num_material_expressions(existing) > 0:
+                return existing
+            eal.delete_asset(path)
         mat = asset_tools.create_asset(name, MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
         if not mat:
             return None
 
-        # Triplanar UV node so textures tile at true real-world meters on ANY building scale!
-        wp = mat_lib.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -820, -140)
-        wn = mat_lib.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, -820, 40)
-        tile = mat_lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -820, 200)
-        tile.r = float(tile_size_cm)
+        # Use triplanar world-aligned UVs so windows/bricks/lanes stay true-to-scale on ANY building size.
+        # Uses set_editor_property() (required by UE 5.9 MaterialExpressionCustom) with clean fallback.
+        uv_node = None
+        try:
+            wp = mat_lib.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -820, -140)
+            wn = mat_lib.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, -820, 40)
+            tile = mat_lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -820, 200)
+            tile.set_editor_property("r", float(tile_size_cm))
 
-        custom = mat_lib.create_material_expression(mat, unreal.MaterialExpressionCustom, -560, -60)
-        custom.output_type = unreal.CustomMaterialOutputType.CMOT_FLOAT2
-        custom.code = (
-            "float3 a = abs(N);\n"
-            "if (a.z > 0.6) return float2(P.x, P.y) / Tile;\n"
-            "if (a.x > a.y) return float2(P.y, -P.z) / Tile;\n"
-            "return float2(P.x, -P.z) / Tile;"
-        )
-        in_p = unreal.CustomInput()
-        in_p.input_name = "P"
-        in_n = unreal.CustomInput()
-        in_n.input_name = "N"
-        in_t = unreal.CustomInput()
-        in_t.input_name = "Tile"
-        custom.inputs = [in_p, in_n, in_t]
+            custom = mat_lib.create_material_expression(mat, unreal.MaterialExpressionCustom, -560, -60)
+            custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+            custom.set_editor_property(
+                "code",
+                "float3 a = abs(N);\n"
+                "if (a.z > 0.6) return float2(P.x, P.y) / Tile;\n"
+                "if (a.x > a.y) return float2(P.y, -P.z) / Tile;\n"
+                "return float2(P.x, -P.z) / Tile;",
+            )
+            inputs = []
+            for in_name in ("P", "N", "Tile"):
+                ci = unreal.CustomInput()
+                ci.set_editor_property("input_name", in_name)
+                inputs.append(ci)
+            custom.set_editor_property("inputs", inputs)
 
-        mat_lib.connect_material_expressions(wp, "", custom, "P")
-        mat_lib.connect_material_expressions(wn, "", custom, "N")
-        mat_lib.connect_material_expressions(tile, "", custom, "Tile")
+            mat_lib.connect_material_expressions(wp, "", custom, "P")
+            mat_lib.connect_material_expressions(wn, "", custom, "N")
+            mat_lib.connect_material_expressions(tile, "", custom, "Tile")
+            uv_node = custom
+        except Exception as exc:
+            unreal.log_warning(f"[NovaPulse] Custom triplanar node unavailable ({exc}); using built-in TextureCoordinate fallback.")
+            tc = mat_lib.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -560, -60)
+            tc.set_editor_property("u_tiling", 4.0)
+            tc.set_editor_property("v_tiling", 4.0)
+            uv_node = tc
+
+        # Fallback: try UE's built-in WorldAlignedTexture for BaseColor when custom node failed
+        use_wat = (uv_node is None) or (type(uv_node).__name__ == "MaterialExpressionTextureCoordinate")
+        wat_fn = unreal.load_asset("/Engine/Functions/Engine_MaterialFunctions01/Texturing/WorldAlignedTexture.WorldAlignedTexture") if use_wat else None
 
         if albedo_tex:
-            ts = mat_lib.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -280, -160)
-            ts.texture = albedo_tex
-            mat_lib.connect_material_expressions(custom, "", ts, "UVs")
-            mat_lib.connect_material_property(ts, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+            if wat_fn:
+                fn_call = mat_lib.create_material_expression(mat, unreal.MaterialExpressionMaterialFunctionCall, -280, -160)
+                fn_call.set_editor_property("material_function", wat_fn)
+                tex_obj = mat_lib.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -620, -220)
+                tex_obj.set_editor_property("texture", albedo_tex)
+                sz = mat_lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -620, -60)
+                sz.set_editor_property("r", float(tile_size_cm))
+                mat_lib.connect_material_expressions(tex_obj, "", fn_call, "TextureObject")
+                mat_lib.connect_material_expressions(sz, "", fn_call, "TextureSize")
+                mat_lib.connect_material_property(fn_call, "XYZ Texture", unreal.MaterialProperty.MP_BASE_COLOR)
+            else:
+                ts = mat_lib.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -280, -160)
+                ts.set_editor_property("texture", albedo_tex)
+                if uv_node:
+                    mat_lib.connect_material_expressions(uv_node, "", ts, "UVs")
+                mat_lib.connect_material_property(ts, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
 
         if emissive_tex:
-            te = mat_lib.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -280, 140)
-            te.texture = emissive_tex
-            mat_lib.connect_material_expressions(custom, "", te, "UVs")
-            mul = mat_lib.create_material_expression(mat, unreal.MaterialExpressionMultiply, -40, 160)
-            boost = mat_lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -220, 340)
-            boost.r = float(emissive_boost)
-            mat_lib.connect_material_expressions(te, "RGB", mul, "A")
-            mat_lib.connect_material_expressions(boost, "", mul, "B")
-            mat_lib.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            if wat_fn:
+                efn = mat_lib.create_material_expression(mat, unreal.MaterialExpressionMaterialFunctionCall, -280, 140)
+                efn.set_editor_property("material_function", wat_fn)
+                etex = mat_lib.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -620, 120)
+                etex.set_editor_property("texture", emissive_tex)
+                esz = mat_lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -620, 260)
+                esz.set_editor_property("r", float(tile_size_cm))
+                mat_lib.connect_material_expressions(etex, "", efn, "TextureObject")
+                mat_lib.connect_material_expressions(esz, "", efn, "TextureSize")
+                mul = mat_lib.create_material_expression(mat, unreal.MaterialExpressionMultiply, -40, 160)
+                boost = mat_lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -220, 340)
+                boost.set_editor_property("r", float(emissive_boost))
+                mat_lib.connect_material_expressions(efn, "XYZ Texture", mul, "A")
+                mat_lib.connect_material_expressions(boost, "", mul, "B")
+                mat_lib.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            else:
+                te = mat_lib.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -280, 140)
+                te.set_editor_property("texture", emissive_tex)
+                if uv_node:
+                    mat_lib.connect_material_expressions(uv_node, "", te, "UVs")
+                mul = mat_lib.create_material_expression(mat, unreal.MaterialExpressionMultiply, -40, 160)
+                boost = mat_lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -220, 340)
+                boost.set_editor_property("r", float(emissive_boost))
+                mat_lib.connect_material_expressions(te, "RGB", mul, "A")
+                mat_lib.connect_material_expressions(boost, "", mul, "B")
+                mat_lib.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
         rn = mat_lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -240, -320)
-        rn.r = float(roughness)
+        rn.set_editor_property("r", float(roughness))
         mat_lib.connect_material_property(rn, "", unreal.MaterialProperty.MP_ROUGHNESS)
 
         mn = mat_lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -240, -240)
-        mn.r = float(metallic)
+        mn.set_editor_property("r", float(metallic))
         mat_lib.connect_material_property(mn, "", unreal.MaterialProperty.MP_METALLIC)
 
         mat_lib.recompile_material(mat)
