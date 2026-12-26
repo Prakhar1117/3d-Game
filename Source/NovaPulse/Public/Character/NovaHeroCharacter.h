@@ -41,6 +41,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "NovaPulse|Vehicle")
 	void ToggleHoverBike();
 
+	void ClearActiveHoverBike() { ActiveHoverBike = nullptr; }
+
+	UFUNCTION(BlueprintCallable, Category = "NovaPulse|World")
+	void CycleTimeOfDay();
+
 	UFUNCTION(BlueprintPure, Category = "NovaPulse|Squad")
 	int32 GetActiveSquadSlot() const { return ActiveSquadSlot; }
 
@@ -64,8 +69,11 @@ protected:
 	void Input_SwitchSlot2();
 	void Input_SwitchSlot3();
 
+	void ProcessDirectControls(APlayerController* PC, float DeltaSeconds);
+	void DrawGameplayFeedback(float DeltaSeconds);
 	void InitAbilityActorInfo();
 	bool FindBestGrappleAnchor(FVector& OutAnchorLocation) const;
+	void ApplySquadAccentToProxies(const FLinearColor& AccentColor);
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NovaPulse|Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -76,7 +84,13 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NovaPulse|Combat")
 	TObjectPtr<UNovaCombatComponent> CombatComponent;
 
-	// Enhanced Input assets (assigned in BP_NovaHeroCharacter)
+	// Enhanced Input assets (optional override when bUseBuiltInControls is false)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NovaPulse|Input")
+	bool bUseBuiltInControls = true;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "NovaPulse|Input", meta = (ClampMin = "0.1", ClampMax = "10.0"))
+	float MouseSensitivity = 1.6f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NovaPulse|Input")
 	TObjectPtr<UInputMappingContext> DefaultMappingContext;
 
@@ -123,10 +137,21 @@ protected:
 	float BaseFOV = 78.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NovaPulse|Camera")
-	float MaxSpeedFOV = 98.0f;
+	float MaxSpeedFOV = 100.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "NovaPulse|Movement")
+	float WalkSpeed = 680.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "NovaPulse|Movement")
+	float SprintSpeed = 1220.0f;
 
 private:
 	int32 ActiveSquadSlot = 0;
+	FVector CachedBestAnchor = FVector::ZeroVector;
+	bool bHasLockedAnchor = false;
+	float ActionFeedbackTimer = 0.0f;
+	float ActionFeedbackRadius = 0.0f;
+	FColor ActionFeedbackColor = FColor::Cyan;
 
 	UPROPERTY()
 	TObjectPtr<ANovaHoverBikePawn> ActiveHoverBike;

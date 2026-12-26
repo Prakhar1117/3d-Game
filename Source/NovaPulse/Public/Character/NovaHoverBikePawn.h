@@ -14,7 +14,7 @@ class ANovaHeroCharacter;
 
 /**
  * Transformable hover-bike vehicle inspired by Ananta's urban traversal.
- * Uses hover-spring raycasts and drift-boost physics so it handles smoothly on city boulevards.
+ * Includes full WASD driving, mouse orbit camera, Shift turbo boost, and V dismount.
  */
 UCLASS()
 class NOVAPULSE_API ANovaHoverBikePawn : public APawn
@@ -33,13 +33,16 @@ public:
 	void DismountRider(ANovaHeroCharacter* Rider);
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "NovaPulse|Vehicle")
-	float HoverTargetHeight = 110.0f;
+	float HoverTargetHeight = 105.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "NovaPulse|Vehicle")
-	float MaxCruiseSpeed = 2400.0f;
+	float MaxCruiseSpeed = 2800.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "NovaPulse|Vehicle")
-	float BoostMultiplier = 1.45f;
+	float BoostMultiplier = 1.6f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "NovaPulse|Input")
+	float MouseSensitivity = 1.6f;
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -56,4 +59,5 @@ protected:
 
 private:
 	FVector CurrentVelocity = FVector::ZeroVector;
+	TWeakObjectPtr<ANovaHeroCharacter> CurrentRider;
 };
